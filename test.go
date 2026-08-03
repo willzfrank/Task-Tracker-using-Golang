@@ -43,11 +43,11 @@ func loadTasks() ([]Task, error) {
 	return tasks, nil
 }
 
-func handleAdd(description string) ([]Task, error) {
+func handleAdd(description string) (Task, error) {
 	tasks, err := loadTasks()
 	if err != nil {
 		fmt.Println("Error loading tasks:", err)
-		return []Task{}, err
+		return Task{}, err
 	}
 
 	maxID := 0
@@ -65,19 +65,82 @@ func handleAdd(description string) ([]Task, error) {
 		UpdatedAt:   time.Now(),
 	}
 
-	content, err := json.Marshal(newTask)
+	updatedTasks := append(tasks, newTask)
+	content, err := json.Marshal(updatedTasks)
 	if err != nil {
 		fmt.Println("Error marshalling task:", err)
-		return []Task{}, err
+		return newTask, err
 	}
 
 	err = os.WriteFile("tasks.json", content, 0644)
 	if err != nil {
 		fmt.Println("Error writing file:", err)
-		return []Task{}, err
+		return newTask, err
 	}
 
-	return append(tasks, newTask), nil
+	return newTask, nil
+}
+
+func handleList(command string) error {
+
+	tasks, err := loadTasks()
+	if err != nil {
+		fmt.Println("Error loading tasks:", err)
+		return err
+	}
+
+	switch command {
+	case "done":
+		found := false
+		for _, task := range tasks {
+
+			if task.Status == "done" {
+				fmt.Printf("ID: %d, Description: %s, Status: %s, CreatedAt: %s, UpdatedAt: %s\n", task.ID, task.Description, task.Status, task.CreatedAt.Format(time.RFC3339), task.UpdatedAt.Format(time.RFC3339))
+				found = true
+			}
+
+		}
+		if !found {
+			fmt.Println("No tasks found")
+		}
+	case "todo":
+		found := false
+		for _, task := range tasks {
+			if task.Status == "todo" {
+				fmt.Printf("ID: %d, Description: %s, Status: %s, CreatedAt: %s, UpdatedAt: %s\n", task.ID, task.Description, task.Status, task.CreatedAt.Format(time.RFC3339), task.UpdatedAt.Format(time.RFC3339))
+				found = true
+			}
+
+		}
+		if !found {
+			fmt.Println("No tasks found")
+		}
+	case "inprogress":
+		found := false
+		for _, task := range tasks {
+			if task.Status == "inprogress" {
+				fmt.Printf("ID: %d, Description: %s, Status: %s, CreatedAt: %s, UpdatedAt: %s\n", task.ID, task.Description, task.Status, task.CreatedAt.Format(time.RFC3339), task.UpdatedAt.Format(time.RFC3339))
+				found = true
+			}
+
+		}
+		if !found {
+			fmt.Println("No tasks found")
+		}
+	default:
+		found := false
+		for _, task := range tasks {
+			fmt.Printf("ID: %d, Description: %s, Status: %s, CreatedAt: %s, UpdatedAt: %s\n", task.ID, task.Description, task.Status, task.CreatedAt.Format(time.RFC3339), task.UpdatedAt.Format(time.RFC3339))
+			found = true
+		}
+
+		if !found {
+			fmt.Println("No tasks found")
+		}
+
+	}
+
+	return nil
 }
 
 func mutateTasks() {
@@ -88,14 +151,24 @@ func mutateTasks() {
 
 	switch os.Args[1] {
 	case "add":
-		tasks, err := handleAdd(os.Args[2])
+		newTask, err := handleAdd(os.Args[2])
 		if err != nil {
 			fmt.Println("Error adding task:", err)
 			return
 		}
-		fmt.Println("Task successfully added:", tasks)
+		fmt.Printf("Task added successfully (ID: %d)\n", newTask.ID)
 	case "list":
-		fmt.Println("Listing tasks")
+		filter := ""
+		if len(os.Args) >= 3 {
+			filter = os.Args[2]
+		}
+
+		err := handleList(filter)
+		if err != nil {
+			fmt.Println("Error listing tasks:", err)
+			return
+		}
+		return
 	case "update":
 		fmt.Println("Updating task:", os.Args[2])
 	case "delete":
